@@ -1,0 +1,9 @@
+* text=auto
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.ahk text eol=crlf
+
+# Il pack di Zebar va tenuto byte per byte come sul PC.
+zebar/packs/** -text
+*.exe binary
