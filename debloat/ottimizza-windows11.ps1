@@ -46,7 +46,6 @@ $servizi = @(
     @{Nome="DiagTrack"; Descrizione="Telemetria e diagnostica"},
     @{Nome="dmwappushservice"; Descrizione="Push messaggi WAP"},
     @{Nome="SysMain"; Descrizione="Superfetch (utile solo su HDD)"},
-    @{Nome="WSearch"; Descrizione="Windows Search (disattivare solo se non usi la ricerca)"},
     @{Nome="XblAuthManager"; Descrizione="Xbox Live Auth Manager"},
     @{Nome="XblGameSave"; Descrizione="Xbox Live Game Save"},
     @{Nome="XboxGipSvc"; Descrizione="Xbox Accessory Management"},
@@ -58,8 +57,10 @@ $servizi = @(
     @{Nome="Fax"; Descrizione="Servizio Fax"},
     @{Nome="wisvc"; Descrizione="Windows Insider"},
     @{Nome="TabletInputService"; Descrizione="Input tablet (se non hai touch)"},
-    @{Nome="PhoneSvc"; Descrizione="Servizio telefono"}
+    @{Nome="PhoneSvc"; Descrizione="Servizio telefono"},
+    @{Nome="HpTouchpointAnalyticsService"; Descrizione="Telemetria HP (HP Insights Analytics)"}
 )
+# NOTA: WSearch (Windows Search) NON va disattivato: serve alla ricerca di Outlook.
 
 foreach ($servizio in $servizi) {
     try {
@@ -189,7 +190,15 @@ $appDaRimuovere = @(
     "Microsoft.SkypeApp",
     "Microsoft.Office.OneNote",
     "MicrosoftCorporationII.QuickAssist",
-    "Microsoft.549981C3F5F10"  # Cortana
+    "Microsoft.549981C3F5F10",  # Cortana
+    "Microsoft.BingSearch",
+    "Microsoft.GamingApp",                  # app Xbox
+    "Microsoft.Windows.DevHome",
+    "microsoft.windowscommunicationsapps",  # Posta e Calendario (legacy)
+    "MicrosoftWindows.CrossDevice",
+    "MicrosoftWindows.Client.WebExperience", # Widgets
+    "Microsoft.WidgetsPlatformRuntime",
+    "Microsoft.StartExperiencesApp"
 )
 
 foreach ($app in $appDaRimuovere) {
@@ -268,6 +277,130 @@ try {
     Write-Host "  [OK] Piano energetico: Prestazioni elevate" -ForegroundColor $Green
 } catch {
     Write-Host "  [!] Piano energetico non modificato" -ForegroundColor $Yellow
+}
+
+# ============================================
+# SEZIONE 8: ALTRI TASK E CRITERI WINDOWS
+# ============================================
+Write-Host "`n[SEZIONE 8] Altri task e criteri Windows..." -ForegroundColor $Cyan
+
+$altriTask = @(
+    @{Path="\Microsoft\Windows\Application Experience\"; Nome="Microsoft Compatibility Appraiser Exp"},
+    @{Path="\Microsoft\Windows\Maps\"; Nome="MapsToastTask"},
+    @{Path="\Microsoft\Windows\PerformanceTrace\"; Nome="ShowFeedbackToast"},
+    @{Path="\Microsoft\Windows\Shell\"; Nome="FamilySafetyMonitor"},
+    @{Path="\Microsoft\Windows\Shell\"; Nome="FamilySafetyRefreshTask"},
+    @{Path="\Microsoft\Windows\Sustainability\"; Nome="SustainabilityTelemetry"},
+    @{Path="\Microsoft\XblGameSave\"; Nome="XblGameSaveTask"},
+    @{Path="\SoftLanding\*"; Nome="*"}   # suggerimenti/promozioni, un sottoalbero per utente
+)
+
+foreach ($task in $altriTask) {
+    $trovati = Get-ScheduledTask -TaskPath $task.Path -TaskName $task.Nome -ErrorAction SilentlyContinue
+    foreach ($trovato in $trovati) {
+        try {
+            $trovato | Disable-ScheduledTask -ErrorAction Stop | Out-Null
+            Write-Host "  [OK] Disattivato: $($trovato.TaskName)" -ForegroundColor $Green
+        } catch {
+            Write-Host "  [!] $($trovato.TaskName) - $($_.Exception.Message)" -ForegroundColor $Yellow
+        }
+    }
+}
+
+$regCriteri = @(
+    # Niente installazione automatica delle app "suggerite"
+    @{Path="HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager"; Name="SilentInstalledAppsEnabled"; Value=0},
+    # Copilot e Recall
+    @{Path="HKCU:\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot"; Name="TurnOffWindowsCopilot"; Value=1},
+    @{Path="HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI"; Name="DisableAIDataAnalysis"; Value=1},
+    @{Path="HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI"; Name="AllowRecallEnablement"; Value=0},
+    # Edge: niente processi in background a browser chiuso
+    @{Path="HKLM:\SOFTWARE\Policies\Microsoft\Edge"; Name="StartupBoostEnabled"; Value=0},
+    @{Path="HKLM:\SOFTWARE\Policies\Microsoft\Edge"; Name="BackgroundModeEnabled"; Value=0},
+    # Aggiornamenti: solo download diretto, niente P2P con altri PC
+    @{Path="HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization"; Name="DODownloadMode"; Value=0}
+)
+
+foreach ($reg in $regCriteri) {
+    try {
+        if (!(Test-Path $reg.Path)) {
+            New-Item -Path $reg.Path -Force | Out-Null
+        }
+        Set-ItemProperty -Path $reg.Path -Name $reg.Name -Value $reg.Value -Type DWord -Force
+        Write-Host "  [OK] $($reg.Name)" -ForegroundColor $Green
+    } catch {
+        Write-Host "  [!] Errore: $($reg.Name)" -ForegroundColor $Yellow
+    }
+}
+
+# ============================================
+# SEZIONE 9: RESIDUI DI PROGRAMMI DISINSTALLATI
+# ============================================
+# Ogni voce viene toccata solo se corrisponde davvero al residuo atteso
+# (percorso dell'eseguibile, file mancante), quindi su un PC pulito non fa nulla.
+Write-Host "`n[SEZIONE 9] Residui di programmi disinstallati..." -ForegroundColor $Cyan
+
+# Servizi Wondershare (dr.fone, UniConverter, ...): il programma non c'e' piu'.
+$serviziWondershare = "DFWSIDService", "WsAppService3", "ElevationService", "Wondershare InstallAssist", "WirelessBackupService"
+foreach ($nome in $serviziWondershare) {
+    $svc = Get-CimInstance Win32_Service -Filter "Name='$nome'" -ErrorAction SilentlyContinue
+    if ($svc -and $svc.PathName -match 'Wondershare') {
+        Stop-Service -Name $nome -Force -ErrorAction SilentlyContinue
+        sc.exe delete "$nome" | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "  [OK] Servizio rimosso: $nome" -ForegroundColor $Green
+        } else {
+            Write-Host "  [!] Servizio non rimosso: $nome (codice $LASTEXITCODE)" -ForegroundColor $Yellow
+        }
+    }
+}
+
+# Cartelle dei programmi rimossi. Le cartelle Wondershare con possibili dati
+# (ProgramData\Wondershare\dr.fone ecc., AppData) NON vengono toccate.
+$cartelleResidue = @(
+    "${env:ProgramFiles(x86)}\Wondershare",
+    "$env:ProgramData\Wondershare\wsServices",
+    "$env:ProgramData\Wondershare\Service",
+    "${env:ProgramFiles(x86)}\NortonInstaller"
+)
+foreach ($cartella in $cartelleResidue) {
+    if (Test-Path -LiteralPath $cartella) {
+        try {
+            Remove-Item -LiteralPath $cartella -Recurse -Force -ErrorAction Stop
+            Write-Host "  [OK] Cartella rimossa: $cartella" -ForegroundColor $Green
+        } catch {
+            Write-Host "  [!] Cartella non rimossa: $cartella - $($_.Exception.Message)" -ForegroundColor $Yellow
+        }
+    }
+}
+
+# Servizi rimasti senza utilita': solo disattivati, cosi' si possono riattivare.
+#  - gupdate/gupdatem: vecchio Google Update, sostituito da GoogleUpdater (e fallisce all'avvio)
+#  - XTU3SERVICE: Intel Extreme Tuning Utility, inutile su CPU non overcloccabili
+$serviziResidui = @(
+    @{Nome="gupdate"; Percorso='Google\\Update\\GoogleUpdate\.exe'; Descrizione="Google Update (vecchio)"},
+    @{Nome="gupdatem"; Percorso='Google\\Update\\GoogleUpdate\.exe'; Descrizione="Google Update (vecchio)"},
+    @{Nome="XTU3SERVICE"; Percorso='XtuService\.exe'; Descrizione="Intel Extreme Tuning Utility"}
+)
+foreach ($servizio in $serviziResidui) {
+    $svc = Get-CimInstance Win32_Service -Filter "Name='$($servizio.Nome)'" -ErrorAction SilentlyContinue
+    if ($svc -and $svc.PathName -match $servizio.Percorso) {
+        Stop-Service -Name $servizio.Nome -Force -ErrorAction SilentlyContinue
+        Set-Service -Name $servizio.Nome -StartupType Disabled -ErrorAction SilentlyContinue
+        Write-Host "  [OK] $($servizio.Nome) - $($servizio.Descrizione)" -ForegroundColor $Green
+    }
+}
+
+# Task pianificati che puntano a un eseguibile che non esiste piu' (es. MSI Afterburner).
+foreach ($nomeTask in @("MSIAfterburner")) {
+    $residuo = Get-ScheduledTask -TaskPath "\" -TaskName $nomeTask -ErrorAction SilentlyContinue
+    if ($residuo) {
+        $exe = [Environment]::ExpandEnvironmentVariables(($residuo.Actions | Select-Object -First 1).Execute).Trim('"')
+        if ($exe -and -not (Test-Path -LiteralPath $exe)) {
+            Unregister-ScheduledTask -TaskPath "\" -TaskName $nomeTask -Confirm:$false
+            Write-Host "  [OK] Task rimosso: $nomeTask" -ForegroundColor $Green
+        }
+    }
 }
 
 # ============================================

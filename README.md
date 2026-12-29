@@ -44,7 +44,7 @@ Per aggiungere un nuovo file o cartella da tenere sincronizzati basta una riga i
 
 ## Note
 
-- Il debloat disattiva anche Windows Search, i servizi Xbox e rimuove varie app
+- Il debloat disattiva i servizi Xbox, rimuove i residui di vecchi programmi e varie app
   preinstallate: leggere `debloat/ottimizza-windows11.ps1` prima di lanciarlo su un PC nuovo.
 - In `glazewm/config.yaml` i workspace 8 e 9 sono legati al secondo monitor.
 - `mouse_tastiera.ahk` non e' in avvio automatico: va lanciato a mano.

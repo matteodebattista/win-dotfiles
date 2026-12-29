@@ -120,7 +120,7 @@ if (Test-Path -LiteralPath $lnk) {
 # --- 4. Debloat -------------------------------------------------------------
 Write-Host "`n[4/4] Debloat Windows 11" -ForegroundColor Cyan
 if (-not $Debloat -and -not $SkipDebloat) {
-    Write-Host "  Disattiva servizi (inclusa la ricerca di Windows), telemetria, effetti visivi"
+    Write-Host "  Disattiva servizi, telemetria, effetti visivi"
     Write-Host "  e rimuove le app preinstallate. Crea prima un punto di ripristino."
     $Debloat = (Read-Host "  Eseguire il debloat su questo PC? (S/N)") -match '^[sS]'
 }
