@@ -5,7 +5,7 @@
 $Docs    = [Environment]::GetFolderPath('MyDocuments')
 $Startup = [Environment]::GetFolderPath('Startup')
 $Glzr    = Join-Path $env:USERPROFILE '.glzr'
-$ZebarPack = 'iattaquer.attaquer@1.0.1'
+$ZebarPack = 'eqekewn.simplicity@1.0.0'
 
 $DotfilesMap = @(
     @{ Repo = 'glazewm\config.yaml';          Live = Join-Path $Glzr 'glazewm\config.yaml' }
@@ -19,8 +19,9 @@ $DotfilesMap = @(
     @{ Repo = 'startup\glazewm-zebar.bat';    Live = Join-Path $Startup 'glazewm-zebar.bat' }
 )
 
-# File da non versionare (backup manuali dentro al pack di Zebar).
-$DotfilesExclude = '\.bak\d*$'
+# File da non versionare (backup manuali dentro al pack di Zebar e l'anteprima
+# del marketplace, 14 MB, che non serve al widget).
+$DotfilesExclude = '\.bak\d*$|^Preview\.png$'
 
 # Espande la mappa in coppie di file { Repo; Live } partendo dal lato indicato.
 function Get-DotfilePairs {

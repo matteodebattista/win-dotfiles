@@ -36,7 +36,7 @@ Per aggiungere un nuovo file o cartella da tenere sincronizzati basta una riga i
 | --- | --- | --- |
 | `glazewm/` | Config di GlazeWM | `~\.glzr\glazewm\` |
 | `zebar/settings.json`, `zebar/.marketplace/` | Config di Zebar | `~\.glzr\zebar\` |
-| `zebar/packs/` | Pack `iattaquer.attaquer` con le mie modifiche a JS e CSS | `%APPDATA%\zebar\downloads\` |
+| `zebar/packs/` | Pack `eqekewn.simplicity` con le mie modifiche (meteo in gradi Celsius) | `%APPDATA%\zebar\downloads\` |
 | `windows-terminal/` | Impostazioni di Windows Terminal | `%LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal_...\LocalState\` |
 | `autohotkey/` | `mouse_tastiera.ahk` (mouse da tastiera), `adjust-pointer` (cursore al centro della finestra attiva) | `Documenti\` e `Documenti\AutoHotkey\` |
 | `startup/` | `glazewm-zebar.bat` | Cartella Esecuzione automatica |
@@ -47,5 +47,4 @@ Per aggiungere un nuovo file o cartella da tenere sincronizzati basta una riga i
 - Il debloat disattiva anche Windows Search, i servizi Xbox e rimuove varie app
   preinstallate: leggere `debloat/ottimizza-windows11.ps1` prima di lanciarlo su un PC nuovo.
 - In `glazewm/config.yaml` i workspace 8 e 9 sono legati al secondo monitor.
-- Il pack Zebar e' pensato per 1080p al 125% di scala.
 - `mouse_tastiera.ahk` non e' in avvio automatico: va lanciato a mano.

@@ -30,7 +30,7 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "`n[1/4] Programmi (winget)" -ForegroundColor Cyan
 $packages = @(
     'glzr-io.glazewm'        # GlazeWM + Zebar
-    'AutoHotkey.AutoHotkey'  # richiesto dal pack Zebar e da mouse_tastiera.ahk
+    'AutoHotkey.AutoHotkey'  # richiesto da mouse_tastiera.ahk
     'Microsoft.WindowsTerminal'
     'Microsoft.PowerShell'   # pwsh, profilo predefinito di Windows Terminal
 )
