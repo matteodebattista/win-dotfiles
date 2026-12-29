@@ -48,6 +48,4 @@ Per aggiungere un nuovo file o cartella da tenere sincronizzati basta una riga i
   preinstallate: leggere `debloat/ottimizza-windows11.ps1` prima di lanciarlo su un PC nuovo.
 - In `glazewm/config.yaml` i workspace 8 e 9 sono legati al secondo monitor.
 - Il pack Zebar e' pensato per 1080p al 125% di scala.
-- Il pack Zebar e' opera di [iAttaquer](https://github.com/iAttaquer/.glzr): tenerne conto
-  prima di rendere pubblica la repo.
 - `mouse_tastiera.ahk` non e' in avvio automatico: va lanciato a mano.

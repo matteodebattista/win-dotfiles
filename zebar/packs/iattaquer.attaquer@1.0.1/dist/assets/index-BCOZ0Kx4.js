@@ -12692,7 +12692,9 @@ const xi = Zf({
   battery: { type: "battery", refreshInterval: 1e4 },
   date: { type: "date", formatting: "HH:mm ccc d LLLL y" },
   media: { type: "media" },
-  audio: { type: "audio" },
+  // audio provider disabled: Zebar <= 3.3.1 crashes when the default audio
+  // device changes (e.g. Bluetooth connect). Fixed upstream in glzr-io/zebar#290,
+  // not yet released. Re-enable with: audio: { type: "audio" },
   systray: { type: "systray" },
 });
 il(() => A(Cg, {}), document.getElementById("root"));
